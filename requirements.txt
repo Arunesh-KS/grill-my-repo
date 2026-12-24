@@ -1,0 +1,24 @@
+# Web framework & schemas
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic-settings>=2.6.0
+python-dotenv>=1.0.1
+
+# Relational DB (PostgreSQL)
+sqlmodel>=0.0.22
+psycopg[binary]>=3.2.0
+
+# Ingestion: Git + AST Code Parsing + Resume PDF
+gitpython>=3.1.43
+tree-sitter-language-pack>=0.7.0
+pypdf>=5.0.0
+
+# Vector DB (Qdrant) + Local Free Embeddings (FastEmbed)
+qdrant-client[fastembed]>=1.15.3
+
+# Google Gemini official SDK
+google-genai>=1.0.0
+
+# Testing & Evaluation
+pytest>=8.3.0
+httpx>=0.28.0
