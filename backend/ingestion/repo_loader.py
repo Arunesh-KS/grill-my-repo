@@ -36,7 +36,7 @@ IGNORED_SUFFIXES = (".min.js", ".min.css", ".map", ".d.ts")
 
 MAX_FILE_BYTES = 50 * 1024  # 50 KB cap per source file
 MAX_FILES = 250             # Keeps prototype indexing fast
-MAX_README_CHARS = 4000
+MAX_README_CHARS = 8000
 
 
 @dataclass
@@ -196,15 +196,37 @@ def collect_source_files(repo_dir: Path) -> list[str]:
     return collected
 
 
+def _clean_readme(text: str) -> str:
+    """Remove badge/image clutter so architecture and design sections fit in budget."""
+    # Remove linked badges like [![Build](https://...)](https://...)
+    cleaned = re.sub(r"\[!\[[^\]]*\]\([^)]+\)\]\([^)]+\)", "", text)
+    # Remove standalone Markdown images ![alt](url)
+    cleaned = re.sub(r"!\[[^\]]*\]\([^)]+\)", "", cleaned)
+    # Remove raw HTML <img> tags often used in GitHub header banners
+    cleaned = re.sub(r"<img\b[^>]*>", "", cleaned, flags=re.IGNORECASE)
+    # Collapse 3+ consecutive blank lines into at most 2
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return cleaned.strip()
+
+
 def read_readme_excerpt(repo_dir: Path) -> str | None:
     for name in ("README.md", "readme.md", "README.MD", "Readme.md"):
         candidate = repo_dir / name
         if candidate.is_file():
-            return candidate.read_text(encoding="utf-8-sig", errors="ignore")[:MAX_README_CHARS]
+            raw = candidate.read_text(encoding="utf-8-sig", errors="ignore")
+            cleaned = _clean_readme(raw)
+            if len(cleaned) <= MAX_README_CHARS:
+                return cleaned or None
+            return cleaned[:MAX_README_CHARS].rstrip() + "\n... [README truncated]"
     return None
 
 
-def load_repo(raw_url: str, session_id: str | None = None, depth: int = 50) -> LoadedRepo:
+def load_repo(
+    raw_url: str,
+    session_id: str | None = None,
+    depth: int = 100,
+    branch: str | None = None,
+) -> LoadedRepo:
     clone_url, repo_name = normalize_github_url(raw_url)
     sid = session_id or str(uuid4())
 
@@ -215,11 +237,15 @@ def load_repo(raw_url: str, session_id: str | None = None, depth: int = 50) -> L
     if dest_dir.exists():
         shutil.rmtree(dest_dir, onerror=_remove_readonly)
 
-    repo = Repo.clone_from(clone_url, dest_dir, depth=depth, single_branch=True)
+    clone_kwargs: dict[str, object] = {"depth": depth, "single_branch": True}
+    if branch and branch.strip():
+        clone_kwargs["branch"] = branch.strip()
+
+    repo = Repo.clone_from(clone_url, dest_dir, **clone_kwargs)
     try:
         default_branch = repo.active_branch.name
     except TypeError:
-        default_branch = "HEAD"
+        default_branch = branch.strip() if branch and branch.strip() else "HEAD"
     finally:
         repo.close()
 
@@ -243,10 +269,11 @@ if __name__ == "__main__":
     import sys
 
     if len(sys.argv) < 2:
-        print("Usage: python -m backend.ingestion.repo_loader <github_url>")
+        print("Usage: python -m backend.ingestion.repo_loader <github_url> [branch]")
         raise SystemExit(1)
 
-    loaded = load_repo(sys.argv[1])
+    target_branch = sys.argv[2] if len(sys.argv) >= 3 else None
+    loaded = load_repo(sys.argv[1], branch=target_branch)
     print(f"\nLoaded: {loaded.repo_name} (branch: {loaded.default_branch})")
     print(f"Session ID: {loaded.session_id}")
     print(f"Local path: {loaded.local_path.as_posix()}")

@@ -31,7 +31,7 @@ def _safe_summary(commit) -> str:
 def extract_git_forensics(
     local_path: Path,
     valid_files: list[str],
-    max_commits: int = 50,
+    max_commits: int = 100,
     large_commit_threshold: int = 250,
 ) -> list[dict[str, Any]]:
     """Inspect recent Git history for churn hotspots, large commits, and bug-fix signals."""
@@ -76,6 +76,13 @@ def extract_git_forensics(
             short_sha = commit.hexsha[:7]
 
             if total_lines >= large_commit_threshold:
+                ranked_files = sorted(
+                    relevant_stats.items(),
+                    key=lambda item: int(item[1].get("insertions", 0))
+                    + int(item[1].get("deletions", 0)),
+                    reverse=True,
+                )
+                top_files_str = ", ".join(path for path, _ in ranked_files[:4])
                 large_commits.append(
                     {
                         "source": "large_commit",
@@ -85,8 +92,7 @@ def extract_git_forensics(
                         "title": f"Large commit {short_sha} ({total_lines} lines changed)",
                         "details": (
                             f"Commit '{summary}' touched {len(relevant_stats)} tracked source "
-                            f"file(s) ({total_lines} insertions/deletions), concentrated in "
-                            f"{primary_file}."
+                            f"file(s) ({total_lines} insertions/deletions): {top_files_str}."
                         ),
                         "score": float(total_lines),
                     }
