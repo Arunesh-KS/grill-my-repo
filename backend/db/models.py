@@ -18,6 +18,7 @@ class RepoSession(SQLModel, table=True):
     repo_name: str
     local_path: str
     default_branch: str = "main"
+    commit_sha: Optional[str] = None
     file_count: int = 0
 
     installed_packages: list[str] = Field(
@@ -28,11 +29,29 @@ class RepoSession(SQLModel, table=True):
         default_factory=list,
         sa_column=Column(JSON, nullable=False),
     )
+    config_files: list[str] = Field(
+        default_factory=list,
+        sa_column=Column(JSON, nullable=False),
+    )
     readme_excerpt: Optional[str] = None
+
+    # JD + Resume evaluation context (used starting Day 4)
+    role_title: Optional[str] = None
+    job_description: Optional[str] = None
     resume_text: Optional[str] = None
 
+    # Structured Prep Dossier (competency rubric + arcs) & live evaluation board
+    interview_dossier: dict[str, Any] = Field(
+        default_factory=dict,
+        sa_column=Column(JSON, nullable=False),
+    )
+    competency_board: dict[str, Any] = Field(
+        default_factory=dict,
+        sa_column=Column(JSON, nullable=False),
+    )
+
     # State machine fields (used starting Day 4)
-    # INGESTED | PITCH | CODE_DEEP_DIVE | SCALE_AND_FAILURE | DEBRIEF | COMPLETED
+    # INGESTED | INTRO_AND_CONTEXT | TECHNICAL_EVALUATION | DESIGN_EXTENSION | WRAP_UP | COMPLETED
     current_phase: str = "INGESTED"
     current_hotspot_index: int = 0
     followups_used: int = 0
@@ -50,7 +69,7 @@ class Hotspot(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     session_id: str = Field(foreign_key="repo_sessions.id", index=True)
 
-    # "git_churn" | "large_commit" | "fix_commit" | "ast_smell" | "attack_plan"
+    # "git_churn" | "large_commit" | "fix_commit" | "interview_arc"
     source: str
     file_path: str
     start_line: Optional[int] = None

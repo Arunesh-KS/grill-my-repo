@@ -8,6 +8,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 class Settings(BaseSettings):
     gemini_api_key: str
+    gemini_strong_model: str = "gemini-2.5-pro"
+    gemini_fast_model: str = "gemini-2.5-flash"
+
     database_url: str
     qdrant_url: str = "http://localhost:6333"
     temp_repos_dir: Path = Path("./temp_repos")
@@ -15,7 +18,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
         env_file_encoding="utf-8",
-        extra="ignore",  # Lets us add LiveKit keys on Day 8 without breaking older scripts
+        extra="ignore",  # Lets us add LiveKit keys later without breaking older scripts
     )
 
     @property
