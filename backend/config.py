@@ -8,8 +8,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 class Settings(BaseSettings):
     gemini_api_key: str
-    gemini_strong_model: str = "gemini-2.5-pro"
-    gemini_fast_model: str = "gemini-2.5-flash"
+    gemini_strong_model: str = "gemini-3.8-flash"
+    gemini_fast_model: str = "gemini-3.5-flash-lite"
 
     database_url: str
     qdrant_url: str = "http://localhost:6333"
